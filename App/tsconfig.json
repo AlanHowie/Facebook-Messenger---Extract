@@ -1,0 +1,22 @@
+{
+    "extends": "./tsconfig-base.json",
+    "compilerOptions": {
+        "outDir": "build",        
+    },
+    "include": [        
+        "src/**/*",
+        "src/lib/**/*",
+        "node_modules/**/*",
+        //"src/service/**/*"
+    ],
+    "filesGlob": [
+        "src/**/*.ts",
+        "test/**/*.ts",
+        "typings/index.d.ts"
+    ],
+    "exclude": [
+        "node_modules",
+        "**/*.spec.ts",
+        "build"
+    ]
+}

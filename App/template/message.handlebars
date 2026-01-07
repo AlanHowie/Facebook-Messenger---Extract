@@ -1,0 +1,30 @@
+<div id='msg_{{index}}' class="msg{{#if tags}} {{tags}}{{/if}}">
+<div class="meta">
+{{#if msg.name}}
+    {{#if name_prefix}}<div class='tag'>{{name_prefix}}</div>{{/if}}    
+    <div class='name'>{{msg.name}}</div>
+    {{#if name_postfix}}<div class='tag'>{{name_postfix}}</div>{{/if}}    
+{{/if}}
+{{#if msg.date}}
+{{#unless  msg.date_time}}
+    <div class='date'>{{msg.date}}</div>
+{{/unless }}
+{{/if}}
+{{#if msg.date_time}}
+    <div class='date-time'>{{msg.date_time}}</div>
+{{/if}}
+<a class='index' href='#{{index}}'>{{index}}</a>
+</div>
+{{#if msg.content}}
+    <div class='content'>        
+        {{#if msg.content_reply}}
+        <div class="chat-reply">
+        {{{msg.content_reply}}}
+        </div>        
+        {{/if}}
+        <div class="chat">
+        {{{msg.content}}}
+        </div>        
+    </div>
+{{/if}}
+</div>

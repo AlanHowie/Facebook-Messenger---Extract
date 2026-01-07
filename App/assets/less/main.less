@@ -1,0 +1,39 @@
+// out: "../css/style.css"
+@import "reset.less";
+@import "theme.less";
+@import "magnific-popup.less"; 
+ 
+/* STYLE */
+:root {
+  --type-body: Open Sans, Helvetica, Arial, sans-serif;
+  --type-quote: Vollkorn;
+  --quote-image-width: 140px;
+  --border-rad: 7px;
+  --accent-color: hsl(322deg 85% 65%);
+  --quote-bg: hsl(0 0% 97%);
+
+  --form-control-color: @form-control-color;
+  --form-control-disabled: @form-control-color-disabled;
+  --form-background-color: @form-background-color;
+}
+
+body {
+  font: normal 1rem var(--type-body);
+  display: flexbox;
+  background-color: @background-color;
+}
+
+#app {
+  padding: 0 1em;
+  margin-top: 0.5em;
+  margin-bottom: 2.5em;
+  display: flex;
+  flex-flow: row wrap;
+  & > * {
+    flex: 1 100%;
+  }
+}
+
+@import "header.less";
+@import "footer.less";
+@import "message.less";

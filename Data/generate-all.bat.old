@@ -1,0 +1,22 @@
+@echo off
+setlocal enabledelayedexpansion
+cls
+set base_dir=People
+
+set extracted_filename=Extracted.html
+for /d %%F in ("%cd%\%base_dir%\*") do (
+	set user=%%~nxF
+	rem set dir=%%F
+	set dir=.\%base_dir%\!user!\
+	@echo Processing !dir!
+	FOR /F "TOKENS=*" %%A IN ('DIR /b /a-d "!dir!\*.htm*"') DO (
+		set filename=%%A
+		if NOT "!filename!" == "!extracted_filename!" (
+			@echo Scanning !filename!		
+			..\App\fbmextract.exe -g html -v -l 1 --ov "!dir!!filename!" "!dir!%extracted_filename%"
+			@echo .
+			@echo .
+			@echo .
+		)
+	)
+)

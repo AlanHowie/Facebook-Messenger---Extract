@@ -1,0 +1,406 @@
+// main: main.less
+
+:root {
+  // Face book SVG Hack, it uses this property for the color
+  --chat-composer-button-color: rgb(255, 26, 102);
+}
+
+.msg {
+  margin: @msg-margin;
+
+  width: 100%;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  //justify-content: space-around;
+  display: flex;
+  flex-flow: row wrap;
+
+  .error-img {
+    font-weight: bold;
+    margin-top: 0.5em;
+
+    p {
+      font-weight: normal;
+      padding: 0.5em 1em;
+    }
+  }
+
+  .meta {
+    order: 1;
+    display: flex;
+    flex-direction: column;
+    //flex: 0 auto;
+    align-items: flex-end;
+    width: 10em;
+    color: @msg-meta-text-color;
+    padding: @msg-meta-padding;
+    background-color: @msg-meta-background-color;
+    border: @msg-meta-border;
+    border-radius: @msg-meta-border-radius;
+    border-left-width: 5px;
+    border-right-width: 0;
+
+    >div {
+      line-height: 1.2em;
+    }
+
+    .date {
+      font-weight: bold;
+      font-size: 0.75em;
+    }
+
+    .date-time {
+      opacity: 0.8;
+      font-style: italic;
+      font-size: 0.65em;
+    }
+
+    .name {
+      font-weight: bold;
+      margin-bottom: auto;
+      text-align: right;
+    }
+
+    .tag {
+      font-style: italic;
+      text-align: right;
+    }
+
+    .index {
+      font-size: 0.75em;
+      text-decoration: none;
+      font-weight: bold;
+      color: @msg-meta-index-color;
+      background-color: @msg-meta-index-background-color;
+      border: @msg-meta-index-border;
+      padding: @msg-meta-index-padding;
+      border-radius: 0.5em;
+      text-indent: 0.5em;
+
+      &::before {
+        content: "#";
+      }
+
+      &:hover {
+        background-color: lighten(@msg-meta-index-background-color, 10%);
+        text-decoration: underline;
+      }
+
+      &:active {
+        background-color: darken(@msg-meta-index-background-color, 10%);
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .content {
+    display: flex;
+    width: 100%;
+    flex: 2 0px;
+    order: 2;
+    color: @msg-meta-text-color;
+    padding: @msg-content-padding;
+    background-color: @msg-content-background-color;
+    border: @msg-content-border;
+    border-radius: @msg-content-border-radius;
+    flex-wrap: wrap;
+    color: @msg-content-text-color;
+
+    .chat-reply {
+      width: 100%;
+
+      position: relative;
+      margin: 0.5em 0;
+
+      padding: 1.6em;
+      font: italic 0.85em var(--type-quote);
+      background-color: darken(@msg-content-background-color, 10%);
+      border-bottom: 2px dashed darken(@msg-content-background-color, 30%);
+
+      &::after {
+        content: "❝";
+        position: absolute;
+        z-index: 1;
+        left: 0.25em;
+        top: 0.15em;
+        transform: translate(-50%, -50%);
+        width: 1.3em;
+        height: 1.3em;
+        background: darken(@msg-content-background-color, 20%);
+        //border: 2px solid darken(@msg-content-background-color, 40%);
+        //border-radius: 999px;
+        display: grid;
+        place-content: center;
+        padding-top: 0.5em;
+        color: lighten(@msg-content-text-color, 10%);
+        font-size: 1.2em;
+        font-style: normal;
+        text-indent: 0;
+      }
+    }
+
+    .chat {
+
+      width: 100%;
+
+      span,
+      img {
+        display: inline;
+        height: 1em;
+        line-height: 1.5em;
+      }
+
+      span {
+        word-break: break-word;
+        line-break: strict;
+      }
+
+      img.emoji {
+        vertical-align: text-bottom;
+        height: 1.25em;
+      }
+
+      .svg {
+        height: 3em;
+        --chat-composer-button-color: @msg-content-svg-color;
+      }
+
+      .empty-msg {
+        border: 1px dashed @msg-content-svg-color;
+        width: 100%;
+
+        display: flex;
+
+        &::before {
+          padding: .5em;
+          content: "Empty Message";
+          font-style: italic;
+          color: @msg-content-svg-color
+        }
+      }
+
+      a.pic {
+        display: inline-block;
+        line-height: 0;
+
+        background-color: inherit;
+        padding: 0.25em;
+        width: 8em;
+
+        img {
+          display: inline;
+          height: inherit;
+          line-height: 0;
+          border-radius: 0.25em;
+          transition: border-radius 250ms;
+        }
+
+        &:hover {
+          background-color: @msg-content-img-border-color;
+        }
+
+        &:active {
+          background-color: @msg-content-img-border-color;
+
+          img {
+            border-radius: 0.5em;
+          }
+        }
+      }
+    }
+  }
+  
+  &.date-change {
+    background-color: @date-change-background-color;
+    color: @date-change-color;
+    border: @date-change-border;
+    font-weight: bold;
+    text-align: center;
+    padding: @date-change-padding;
+    justify-content: center;
+    display: inline-block;
+
+    .elapsed {
+      font-size: 0.75rem;
+      font-style: italic;
+    }
+  }
+
+  &.you {
+    .meta {
+      background-color: @msg-meta-background-color--you;
+      border: @msg-meta-border--you;
+      border-radius: @msg-meta-border-radius--you;
+      border-left-width: 1px;
+
+      .index {
+        color: @msg-meta-index-color--you;
+        background-color: @msg-meta-index-background-color--you;
+        border: @msg-meta-index-border--you;
+
+        &:hover {
+          background-color: lighten(@msg-meta-index-background-color--you, 10%);
+        }
+
+        &:active {
+          background-color: darken(@msg-meta-index-background-color--you, 10%);
+        }
+      }
+    }
+
+    .content {
+      background-color: @msg-content-background-color--you;
+      border: @msg-content-border--you;
+      border-radius: @msg-content-border-radius--you;
+      border-right-width: 5px;
+      color: @msg-content-text-color--you;
+
+      .chat-reply {
+        background-color: darken(@msg-content-background-color--you, 10%);
+        border-bottom: 2px dashed darken(@msg-content-background-color--you, 30%);
+
+        &::after {
+          background: darken(@msg-content-background-color--you, 20%);
+          //border: 1px solid darken(@msg-content-background-color--you, 30%);
+          color: lighten(@msg-content-text-color--you, 10%);
+        }
+      }
+
+      .chat {
+        a.pic {
+          &:hover {
+            background-color: @msg-content-img-border-color--you;
+          }
+
+          &:active {
+            background-color: @msg-content-img-border-color--you;
+          }
+        }
+
+        .svg {
+          height: 3em;
+          --chat-composer-button-color: @msg-content-svg-color--you;
+        }
+      }
+    }
+  }
+
+  &.security {
+    .meta {
+      border-radius: @msg-meta-border-radius--security;
+      background-color: @msg-meta-background-color--security;
+      border-color: @msg-meta-border-color--security;
+    }
+
+    .content {
+      border-radius: @msg-content-border-radius--security;
+      background-color: @msg-content-background-color--security;
+      border-color: @msg-content-border-color--security;
+    }
+  }
+
+  &.attachment {
+    .chat {
+      span:first-child {
+        font-weight: bold;
+        font-size: 1.2em;
+
+        &::before {
+          content: "Attachment: ";
+        }
+      }
+
+      .new-line {
+        width: 100%;
+        height: 1px;
+        margin: 0.25em 0;
+      }
+    }
+  }
+
+  &.link {
+    .chat {
+      padding: 1em 0;
+
+      &::before {
+        content: "External Link: ";
+      }
+    }
+  }
+}
+
+
+@media only screen and (max-width: @mobile-screen-width) {
+  .msg {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex-flow: column;
+
+    .meta {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      /* Vertical Align */
+      padding: 0.5em;
+      font-size: 0.75em;
+      margin-right: auto;
+      width: auto;
+      min-width: 5%;
+      border-radius: 0.5rem 0.5rem 0rem 0rem !important;
+      border-width: 1px !important;
+      border-bottom-width: 0px !important;
+      position: relative;
+      top: 2px;
+
+      .name {
+        order: 1;
+        margin-left: auto;
+        word-break: keep-all;
+        line-break: normal;
+        white-space-collapse: preserve-breaks;
+        width: auto;
+      }
+
+      .date,
+      .date-time,
+      .tag {
+        font-size: 1em;
+        order: 2;
+        margin-left: auto;
+        flex-basis: 100%;
+        width: min-content;
+        text-align: right;
+      }
+
+      .date {
+        order: 3;
+      }
+
+      .index {
+        flex-shrink: 3;
+        font-size: 0.75em;
+        padding-right: 1em;
+        display: inline-block;
+        order: 0;
+        width: min-content;
+      }
+    }
+
+    .content {
+      border-radius: 0 !important;
+      border-width: 1px !important;
+    }
+
+    &.you {
+      .meta {
+        margin-left: auto;
+        margin-right: 0;
+      }
+
+      .chat {
+        text-align: right;
+      }
+    }
+  }
+}

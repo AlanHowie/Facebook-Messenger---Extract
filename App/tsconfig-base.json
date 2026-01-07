@@ -1,0 +1,46 @@
+{
+    "compileOnSave": true,
+    "compilerOptions": {
+        "sourceMap": true,        
+        "experimentalDecorators": true,
+        "emitDecoratorMetadata": true,
+        "composite": true,
+        "noImplicitAny": false,
+        "noUnusedLocals": false,
+        "noUnusedParameters" : false,
+        "noFallthroughCasesInSwitch": true,
+        "noImplicitReturns": true,
+        
+        "importHelpers": true,
+        "declaration": true,
+        
+        "stripInternal": true,
+        "pretty": false,
+        "strictNullChecks": true,
+        "downlevelIteration": true,
+
+        "module": "NodeNext",       
+        "target": "ES2018", 
+        "moduleResolution": "NodeNext",
+        "lib": ["es2020", "es2020.bigint", "es2020.string", "es2020.symbol.wellknown"],
+        
+        "strict": false /* Enable all strict type-checking options. */,
+        "esModuleInterop": true /* Emit additional JavaScript to ease support for importing CommonJS modules. This enables `allowSyntheticDefaultImports` for type compatibility. */,
+        "allowSyntheticDefaultImports": true,
+        "forceConsistentCasingInFileNames": true /* Ensure that casing is correct in imports. */,
+        
+        /* Completeness */
+        // "skipDefaultLibCheck": true,                      /* Skip type checking .d.ts files that are included with TypeScript. */
+        "skipLibCheck": true /* Skip type checking all .d.ts files. */,
+       
+    },
+    "types": ["all"],
+    "exclude": [
+        "node_modules"
+    ],
+    "filesGlob": [
+        "src/**/*.ts",
+        "test/**/*.ts",
+        "typings/index.d.ts"
+    ]
+}

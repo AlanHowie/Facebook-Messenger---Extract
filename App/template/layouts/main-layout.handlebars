@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <script>
+        window.serverUrl = "http://192.168.0.2:9080";
+    </script>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <title> {{#if title}}{{title}}{{else}}Transcode Server{{/if}}</title>
+    </head>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <link rel="icon" href="/images/favicon.ico" type="image/x-icon" />
+
+    <script type="text/javascript">
+        var app = {
+            views: {},
+            models: {},
+            controller: {}
+        };
+        var site_path = window.location.protocol + "//" + window.location.hostname + (window.location.port ? ":" + window.location.port : "");
+        {{#if sessionID}}
+        var user = {
+            name:"{{username}}"
+        }
+        {{/if}}
+    </script>
+
+    {{!#unless IS_PREDUCTION}}
+    {{!<script type="text/javascript" src="https://livejs.com/live.js"></script>
+    {{!/unless}}
+    <link href="/app.css" media="screen" rel="stylesheet" type="text/css" />
+</head>
+
+<body>
+{{{ body }}}
+        
+    
+    
+    {{!<script src="node_modules/tslib/tslib.js"></script>}}
+    <script src="node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="node_modules/underscore/underscore.js"></script>
+    <script src="node_modules/backbone/backbone.js"></script>
+    {{!<script data-main="page/{{page} }.page.js" src="node_modules/requirejs/require.js"></script>}}
+    <script type="module" src="page/{{page}}.page.js"></script>
+    
+    {{!<script src="models/user.model.js"></script>
+    <script src="models/transcodes.model.js"></script>
+    <script src="views/login.view.js"></script>
+    <script src="views/transcodes.view.js"></script>
+    <script src="controller/user.controller.js"></script>
+    <script src="scripts/app.js"></script>!}}
+
+     <script>
+        var app;
+        //window.Backbone.sync = () => {};
+        
+        //requirejs(['page/{{page}}.page'], function(App ) {
+        //    app = new App.AppMain();
+       // });
+    
+    
+
+    </script>
+</body>
+
+</html>

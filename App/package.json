@@ -1,0 +1,34 @@
+{
+  "name": "fbmextract",
+  "version": "0.0.1",
+  "description": "",
+  "private": true,
+  "main": "index.js",
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc --build",
+    "package": "nexe build/src/index.js -r ./assets/**/* -r ./template/**/* -o fbmextract.exe --build"
+  },
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/jsdom": "^21.1.7",
+    "@types/node": "^20.13.0",
+    "@types/yargs": "^17.0.33",
+    "@typescript-eslint/eslint-plugin": "^7.5.0",
+    "@typescript-eslint/parser": "^7.5.0",
+    "eslint": "^8.57.0",
+    "eslint-config-prettier": "^9.1.0",
+    "tslib": "^2.6.2",
+    "typescript": "^5.4.3"
+  },
+  "dependencies": {
+    "handlebars": "^4.7.8",
+    "html-minifier": "^4.0.0",
+    "jsdom": "^25.0.0",
+    "ncp": "^2.0.0",
+    "w3c-xmlserializer": "^5.0.0",
+    "yargs": "^17.7.2"
+  }
+}

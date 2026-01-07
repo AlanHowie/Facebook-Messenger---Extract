@@ -1,0 +1,26 @@
+CONVERSATION_NAME: 'div[aria-label*="Conversation with"] a:not([target])[aria-label][tabindex="0"]'
+CONVERSATION_BASE: 'div[aria-label*="Messages in"]'
+CONVERSATION_BASE_MESSAGE_MATCH: 'div'
+
+# Contains the message Name[0], Unknown[1], Content|Image[2]
+MESSAGE_BASE: 'div[role="row"][style] div:first-child '
+MESSSAGE: 
+    DATE_TIME: 'div > div * h3'
+    CHAT: 
+        NAME: ['div > div * h4 > span', 'div > div > span']
+        CONTENT_BASE: 'div > div[data-scope="messages_table"]'
+        CONTENT: 
+            TEXT: 'video,img:not([width])[alt="Open photo"],img:not([width])[alt="Original image"], div[dir="auto"]'
+            TEXT_REPLY: 'span[dir="auto"] > div > div'
+            EMOJI_SPAM: 'span.html-span > img[height="32"]'
+            IMAGE: 'img[alt="Open photo"]'
+            AUDIO_VIDEO_CALL: 'div[aria-label$=" call"]'
+
+            VIDEO: 'video'
+            AUDIO_SAMPLE: 'div[aria-label="Audio scrubber"]'
+
+            UNSENT: 'div[role="presentation"] > span > div > span[dir="auto"] > div'
+
+            ATTACHMENT: 'a[aria-label^="Open attachment"]'
+            ATTACHMENT_EXTERN: 'a[href*="attachment_id="]'
+            LINK: 'a[target="_blank"], a[href*="ref=facebook_story_share"], a[href*=".facebook.com/"]'
