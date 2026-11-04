@@ -1,13 +1,23 @@
-CONVERSATION_NAME: 'div[aria-label*="Conversation with"] a:not([target])[aria-label][tabindex="0"]'
+CONVERSATION_NAME: 'div[aria-label*="Conversation with"] a:not([target])[tabindex="0"] h2 span span'
+CONVERSATION_NAME_IMG: 'div[aria-label*="Conversation with"] a:not([target])[tabindex="0"] div.html-div > img'
+CONVERSATION_OWNER_IMG: 'div[aria-label*="Account controls"] div[aria-label*="Your profile"] svg image'
 CONVERSATION_BASE: 'div[aria-label*="Messages in"]'
-CONVERSATION_BASE_MESSAGE_MATCH: 'div'
+#CONVERSATION_BASE_MESSAGE_MATCH: 'div[role="grid"] > div > div , div[role="presentation"]'
+CONVERSATION_BASE_MESSAGE_MATCH: [
+                                  'div[data-scope="messages_table"]',
+                                  'div[role="grid"] > div > div:has( > div[role="row"][style])',
+                                  'div[role="grid"] > div > div[role="none"] > div > div:not([class]) > div > div > div > div:not([class])',
+                                  'div[role="grid"] > div > div[role="grid"] > div > div:not([class])'
+                                  ]
 
 # Contains the message Name[0], Unknown[1], Content|Image[2]
-MESSAGE_BASE: 'div[role="row"][style] div:first-child '
+MESSAGE_BASE: [
+                'div[role="row"][style] > div:first-child'
+              ]
 MESSSAGE: 
     DATE_TIME: 'div > div * h3'
     CHAT: 
-        NAME: ['div > div * h4 > span', 'div > div > span']
+        NAME: ['h5 > span', 'div > div * h4 > span', 'div > div > span']
         CONTENT_BASE: 'div > div[data-scope="messages_table"]'
         CONTENT: 
             TEXT: 'video,img:not([width])[alt="Open photo"],img:not([width])[alt="Original image"], div[dir="auto"]'

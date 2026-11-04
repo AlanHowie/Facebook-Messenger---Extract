@@ -1,15 +1,15 @@
-import { copyFileSync, createWriteStream, readFileSync, writeFileSync, WriteStream } from "fs";
-import { IGenerator } from "./igenerator";
-import { DATA_SECTION_TYPE, DataSection, GLOBALS, MessageContext, STATIC, MESSAGE_OWNER, MESSAGE_TYPE, LOG_LEVEL } from "../types";
+import { writeFileSync } from "fs";
+import { GENERATOR_CONTEXT, GENERATOR_HEAD, IGenerator } from "./igenerator";
+import { DATA_SECTION_TYPE, DataSection, MessageContext, MESSAGE_OWNER, MESSAGE_TYPE, STATIC } from "../types";
 
-import path from "path";
-import assert from "assert";
-import { b64ImageSave, ensureDirectory } from "../assets";
-
-const EXTRACTED_DIR_NAME = 'meta-images';
+import { processImageDataSection, processVideoDataSection } from "../assets";
+import { GLOBALS } from "../global";
+import { JSON_COLLECTION_DATA_USER } from "../../html-processor";
 
 export class JSON_DataSection {
     t: DATA_SECTION_TYPE | 'unavailable'; // eType
+    e?: boolean; // External Link?
+    b64?: boolean; // is data base64 encoded
     d: string; // Data
     a?: string; // Alt
     constructor(eType_: DATA_SECTION_TYPE, sData_: string, sAlt_: string | undefined | null = undefined) {
@@ -34,7 +34,16 @@ type JSON_MSG = {
 
 type JSON_ROOT = {
     title: string;
-    conversation_name: string;
+    
+    user?:JSON_COLLECTION_DATA_USER;
+
+    about: typeof STATIC,
+
+    conversation: {
+        name: string;
+        name_img?: string;
+        owner_img?: string;
+    }
 
     messages: JSON_MSG[];
 }
@@ -42,53 +51,60 @@ type JSON_ROOT = {
 
 export class JSONGenerator implements IGenerator {
 
-    private _log: LOG_LEVEL;
     private _outfile: string;
     private _root: JSON_ROOT;
     private _current_date: string;
-    private _images_full_dir: string;
-    private _base_path: string;
-
+    private _dest_folder: string;
+    private _media_folder: string;
+    private _use_links: boolean;
+    private _overwrite: boolean;
+    
 
     private _on_complete: () => void;
 
     constructor(options: {
-        log: LOG_LEVEL,
         filename: string,
-        sourcepath: string,
+        dest_folder: string,
+        media_folder: string,
+        use_links: boolean,
+        overwrite: boolean,
         title: string,
-        conversation_name: string,
+        conversation_name: string,        
         on_complete: () => void
     }) { //(sFileName: string, sBasePath: string, verbose: boolean) {
 
-        this._log = options.log;
         this._current_date = '';
         this._outfile = options.filename;
-        this._base_path = options.sourcepath;
-        this._images_full_dir = path.join(path.parse(options.filename).dir, EXTRACTED_DIR_NAME);
-
-        if (!ensureDirectory(this._images_full_dir)) {
-            console.error([
-                `Failed to create: ${this._images_full_dir}.`,
-                `Error: Directory Unwritable`
-            ].join("\n"))
-            process.exit(1)
-        }
+        this._dest_folder = options.dest_folder;
+        this._media_folder = options.media_folder;
+        this._use_links = options.use_links;
+        this._overwrite = options.overwrite;
 
         this._root = {
             title: options.title,
-            conversation_name: options.conversation_name,
+            about: STATIC,
+            conversation: {
+                name: options.conversation_name,           
+            },
             messages: []
         }
 
         this._on_complete = options.on_complete;
     }
-    WriteHead() {
+    
+    WriteHead(head:GENERATOR_HEAD) {
 
+        this._root.user = head.data.user
+
+        if(head.conversition_name_img)
+            this._root .conversation.name_img = head.conversition_name_img
+
+        if(head.conversition_owner_img)
+            this._root .conversation.owner_img = head.conversition_owner_img
     }
 
 
-    private toJsonMsg(dataSection: DataSection, msg_index: number, sub_index: number): JSON_DataSection {
+    private toJsonMsg(dataSection: DataSection, msg_index: number, sub_index: number, context: GENERATOR_CONTEXT): JSON_DataSection {
 
         const ds: JSON_DataSection = {
             d: dataSection.sData,
@@ -100,39 +116,48 @@ export class JSONGenerator implements IGenerator {
          * Emioji
          */
         if (dataSection.eType == DATA_SECTION_TYPE.EMOJI) {
-            ds.d = (dataSection.sData).replace('\\', '/');;
+            const imageLocation = processImageDataSection({
+                dataSection: dataSection,
+                source_dir: context.source_dir,
+                media_folder: this._media_folder,
+                dest_dir: this._dest_folder,
+                group_id: msg_index,
+                sub_index: sub_index,
+                use_links: this._use_links,
+                overwrite: this._overwrite
+            });
+            
+            ds.d = imageLocation.path;
+            if (imageLocation.is_base64)
+                ds.b64 = true;
         }
         /**
          * Image
          */
         else if (dataSection.eType == DATA_SECTION_TYPE.IMAGE) {
-            // check if image is encoded as base64 raw image
-            if (dataSection.sData[0] == 'd' && dataSection.sData.startsWith('data:')) {
-                //aMarkup.push(`<div class="pic" ><img class='base64' src="${data.sData}" /></div>`);
 
-                // generate a unique name and export this to a file
-                var imageName = `b64_${msg_index}_${sub_index}`;
+            const imageLocation = processImageDataSection({
+                dataSection: dataSection,
+                source_dir: context.source_dir,
+                media_folder: this._media_folder,
+                dest_dir: this._dest_folder,
+                group_id: msg_index,
+                sub_index: sub_index,
+                use_links: this._use_links,
+                overwrite: this._overwrite
+            });
 
-                ds.d = b64ImageSave(this._images_full_dir, imageName, dataSection.sData, this._log >= LOG_LEVEL.DEBUG);
 
 
+            if (imageLocation.path.length == 0) {
+                ds.t = 'unavailable';
+                ds.d = '';
             } else {
-                //aMarkup.push(`<div class="pic" ><img src="${this.sBasePath}${data.sData}" /></div>`);
-
-                if (dataSection.sData[0] == 'b' && dataSection.sData.startsWith('blob:')) {
-                    // TODO: Whats in the blob
-                    ds.t = 'unavailable';
-                    ds.d = '';
-                } else {
-                    // copy the image to _images_full_dir
-                    const decodedFileName = decodeURI(dataSection.sData);
-                    const fileParts = path.parse(decodedFileName);
-                    const sourceImageFile = path.resolve(path.join('./', this._base_path, decodedFileName));
-                    const destImageFile = path.resolve(path.join(this._images_full_dir, fileParts.base));
-                    copyFileSync(sourceImageFile, destImageFile);
-                    ds.d = fileParts.base;
-                }
+                ds.d = imageLocation.path;
             }
+
+            if (imageLocation.is_base64)
+                ds.b64 = true;
         }
 
         /**
@@ -160,10 +185,25 @@ export class JSONGenerator implements IGenerator {
         * Video 
         */
         else if (dataSection.eType == DATA_SECTION_TYPE.VIDEO) {
-            if (dataSection.sData.length == 0 || dataSection.sData.startsWith('blob:')) {
+
+            const videoLocation = processVideoDataSection({
+                dataSection: dataSection,
+                source_dir: context.source_dir,
+                media_folder: this._media_folder,
+                dest_dir: this._dest_folder,
+                use_links: this._use_links,
+                overwrite: this._overwrite
+            });
+
+            if (videoLocation.unavailable) {
                 // TODO: Whats in the blob
-                dataSection.sData = '';// unavailable
+                ds.d = '';// unavailable
+            } else {
+                ds.d = videoLocation.path;
             }
+
+            if (videoLocation.external)
+                ds.e = true;
         }
 
         /**
@@ -211,7 +251,7 @@ export class JSONGenerator implements IGenerator {
     }
 
 
-    WriteMessage(message: MessageContext, messagePrev: MessageContext) {
+    WriteMessage(message: MessageContext, messagePrev: MessageContext, context: GENERATOR_CONTEXT) {
 
         // check if the date has changed
         if (message.sDate && message.sDate !== this._current_date) {
@@ -236,14 +276,14 @@ export class JSONGenerator implements IGenerator {
             json_msg.m = [];
             let i = 0;
             for (const m of message.aMessage) {
-                json_msg.m.push(this.toJsonMsg(m, message.index, i++));
+                json_msg.m.push(this.toJsonMsg(m, message.index, i++, context));
             }
         }
         if (message.aMessageReply && message.aMessageReply.length) {
             json_msg.mr = [];
             let i = 0;
             for (const mr of message.aMessageReply) {
-                json_msg.mr.push(this.toJsonMsg(mr, message.index, i++));
+                json_msg.mr.push(this.toJsonMsg(mr, message.index, i++, context));
             }
         }
     }

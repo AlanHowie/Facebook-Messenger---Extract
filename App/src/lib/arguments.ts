@@ -1,15 +1,26 @@
 import yargs from "yargs";
-import fs from 'fs';
-import { hideBin } from "yargs/helpers"
-import { LOG_LEVEL } from "./types";
+import { hideBin } from "yargs/helpers";
+import path from "path";
+import { EnsureDirectory, FileExists } from "./utils";
+import { LOG_LEVEL } from "./global";
 
-const GENERATOR_CHOICES = ["html", "console", "json"]
-export type GENERATORS = "html" | "console" | "json"; // typeof GENERATOR_CHOICES[number]; /** Currently not supported in linter */
+export const GENERATORS = {
+    HTML: 'html',
+    CONSOLE: 'console',
+    JSON: 'json'
+}
+export type GENERATORS = typeof GENERATORS[keyof typeof GENERATORS];
 
+const GENERATOR_CHOICES = Object.values(GENERATORS);
+
+const MEDIA_DIR_NAME = 'media'
+/*
+-- Previously Required for yargs
 interface Arguments {
     [x: string]: unknown;
     li: boolean;
     live: boolean;
+    link: boolean,
     overwrite: boolean;
     ov: boolean;
     o: number;
@@ -21,33 +32,49 @@ interface Arguments {
     l: number,
     log: number,
     generator: GENERATORS;
-}
+}*/
 
 export type OPTIONS_T = {
     log: LOG_LEVEL;
-    source: string;
+    sources: string[];
     output: string;
-    offset: number;
-    count: number;
+    _offset: number;
+    _count: number;
     generator: GENERATORS;
     live: boolean;
+    link_assets: boolean;
     debug: boolean;
+    media_folder: string;
+    dest_dir: string;
+    overwrite: boolean;
 };
 
-function EnvOrDefault<T>(ENV_NAME: string, def: T, validate: (v: unknown) => T): T {
+function EnvOrDefaultValidate<T>(ENV_NAME: string, def: T, validate: (v: unknown, def: T) => T): T {
 
     if (process.env[ENV_NAME] !== undefined) {
         var v: string = process.env[ENV_NAME];
-        return validate(v);
+        console.log(`Using Default Env: ${ENV_NAME}=${v}`)
+        return validate(v, def);
     }
 
     return def;
 }
 
+function EnvOrDefaultStr(ENV_NAME: string, def: string): string {
+
+    if (process.env[ENV_NAME] !== undefined) {
+        const v = process.env[ENV_NAME];
+        console.log(`Using Default Env: ${ENV_NAME}=${v}`);
+        return v;
+    }
+    return def;
+}
 
 function EnvOrDefaultNum(ENV_NAME: string, def: number): number {
     if (process.env[ENV_NAME] !== undefined && process.env[ENV_NAME].length) {
-        return parseInt(process.env[ENV_NAME]);
+        const v = process.env[ENV_NAME];
+        console.log(`Using Default Env: ${ENV_NAME}=${v}`)
+        return parseInt(v);
     }
 
     return def;
@@ -56,6 +83,7 @@ function EnvOrDefaultNum(ENV_NAME: string, def: number): number {
 function EnvOrDefaultBool(ENV_NAME: string, def: boolean): boolean {
     if (process.env[ENV_NAME] !== undefined && process.env[ENV_NAME].length) {
         var v = process.env[ENV_NAME].toLowerCase();
+        console.log(`Using Default Env: ${ENV_NAME}=${v}`);
         if (v == 'true')
             return true;
         if (v == 'false')
@@ -68,32 +96,21 @@ function EnvOrDefaultBool(ENV_NAME: string, def: boolean): boolean {
     return def;
 }
 
-function fileExists(file: string): boolean {
-    try {
-        //fs.accessSync(file, fs.constants.R_OK | fs.constants.W_OK);
-        const stats = fs.statSync(file);
-        return stats.isFile();
-    } catch (err) {
-    }
-
-    return false;
-}
-
 async function yargs_e(error: string) {
     console.error(error)
     console.error(await yargs.getHelp())
     process.exit(1)
 }
 
-export async function parseCmdline(): Promise<OPTIONS_T> {
-    const argv = yargs(hideBin(process.argv)) /*yargs(hideBin(process.argv))*/
+export async function ParseCmdline(): Promise<OPTIONS_T> {
+    const argv = yargs(hideBin(process.argv))
         .usage([
-            'Usage: $0 [options] source-file output-file',
+            'Usage: $0 [options] source-file1 [source-file2 source-file3](Merging) ',
             '',
-            'Required:',
-            ' source-file: Messenger source htm file (`Save As...` Document)',
-            ' output-file: Generated document file (optional if generator is console)'
-        ].join('\n'))
+            'source-file[#]: Messenger source HTM(L) file (`Save As...` Document) in a folder containging',
+            '                all download webpage assets.'
+        ]
+            .join('\n'))
         .option('verbose', {
             alias: 'v',
             type: 'boolean',
@@ -111,17 +128,17 @@ export async function parseCmdline(): Promise<OPTIONS_T> {
             alias: 'ov',
             type: 'boolean',
             default: EnvOrDefaultBool('FBME_OVERWRITE', false),
-            description: 'Overwrite the output file if it already exists'
+            description: 'Allow overwrite of images and videos when generating an assets directory (See: link-assets)'
         })
         .option('generator', {
             alias: 'g',
-            default: EnvOrDefault('FBME_GENERATOR', 'console', (v: string) => {
+            default: EnvOrDefaultValidate('FBME_GENERATOR', 'console', (v: string) => {
                 v = v.toLowerCase()
                 if (GENERATOR_CHOICES.includes(v))
                     return v;
-                return v;
+                return GENERATORS.CONSOLE;
             }),
-            choices: GENERATOR_CHOICES,
+            choices: [...GENERATOR_CHOICES, ...GENERATOR_CHOICES.map(a => ':' + a)],
             description: 'Select the output generator, how the results will be displayed'
         })
         .option('offset', {
@@ -135,17 +152,32 @@ export async function parseCmdline(): Promise<OPTIONS_T> {
             type: 'number',
             default: EnvOrDefaultNum('FBME_COUNT', -1),
             description: 'Dump maximum number of messages '
-        }).option('live', {
+        })
+        .option('live', {
             alias: 'li',
             type: 'boolean',
             default: EnvOrDefaultBool('FBME_LIVE', false),
             description: 'Run Live Reload (Style Development)'
-        }).option('debug', {
+        })
+        .option('link-assets', {
+            alias: 'la',
+            type: 'boolean',
+            default: EnvOrDefaultBool('FBME_LINK_ASSETS', false),
+            description: 'Allow file based assets to be linked to resulting meta (No Copy)'
+        })
+        .option('debug', {
             alias: 'd',
             type: 'boolean',
             default: EnvOrDefaultBool('FBME_DEBUG', false),
             description: `Debug Development, Don't copy assets, link assets via server and no extra cleaning (Node Development)`
-        }).fail(function (msg, err, yargs) {
+        })
+        .option('output', {
+            alias: 'out',
+            type: 'string',
+            default: EnvOrDefaultStr('FBME_OUTPUT', 'extracted.html'),
+            description: 'Generated HTML output file'
+        })
+        .fail(function (msg, err, yargs) {
             if (err) throw err // preserve stack
             console.error(msg)
             console.error('You should be doing', yargs.getHelp())
@@ -157,16 +189,19 @@ export async function parseCmdline(): Promise<OPTIONS_T> {
         await yargs_e('No input Facebook messenger html given')
     }
 
+    if(argv.generator[0] === ':')
+        argv.generator = argv.generator.substring(1);
+
     if (argv.generator !== 'console') {
-        if (argv._.length <= 1) {
-            await yargs_e('No export file for ${argv.generator} given')
+        if (!argv.output) {
+            await yargs_e(`No output file for ${argv.generator} given (--output)`)
         }
     }
 
     if (argv.offset < 0)
         argv.offset = 0;
 
-    var def_log_level:LOG_LEVEL = LOG_LEVEL.NONE;
+    var def_log_level: LOG_LEVEL = LOG_LEVEL.NONE;
     if (argv.verbose) {
         var n = argv.log as LOG_LEVEL;
         if (n < LOG_LEVEL.BASIC) n = LOG_LEVEL.BASIC;
@@ -174,29 +209,49 @@ export async function parseCmdline(): Promise<OPTIONS_T> {
         def_log_level = n;
     }
 
+    const sources = argv._.map((a) => a as string)
+
+    const dest_dir = path.parse(argv.output).dir;
+
+    const media_full_dir = path.join(dest_dir, MEDIA_DIR_NAME);
+
+    if (!EnsureDirectory(media_full_dir)) {
+        console.error([
+            `Failed to create: ${media_full_dir}.`,
+            `Error: Directory Unwritable`
+        ].join("\n"))
+        process.exit(1)
+    }
+
     var res = {
         log: def_log_level,
-        source: argv._[0] as string,
-        output: argv._.length > 1 ? argv._[1] as string : '$stdout',
-        offset: argv.offset,
-        count: argv.count,
+        sources: sources,
+        output: argv.output,
+        _offset: argv.offset,
+        _count: argv.count,
         live: argv.live as boolean,
+        link_assets: argv["link-assets"] as boolean,
         debug: argv.debug as boolean,
-        generator: argv.generator as GENERATORS
+        generator: argv.generator as GENERATORS,
+        media_folder: MEDIA_DIR_NAME,
+        dest_dir: dest_dir,
+        overwrite: argv.overwrite
     } satisfies OPTIONS_T;
 
     // Ensure the source and output files are not the same!
-    if (res.source == res.output) {
+    if (sources.filter((a) => a.toLowerCase() == res.output.toLowerCase()).length) {
         await yargs_e('Source and output are the same file, will overwrite original document')
     }
 
-    if (!fileExists(res.source)) {
-        await yargs_e('Source document dose not exist or is inaccessible')
+    for (let source of sources) {
+        if (!FileExists(source)) {
+            await yargs_e(`Source document dose not exist or is inaccessible: ${source}`)
+        }
     }
 
-    if (argv.overwrite == false && fileExists(res.output)) {
-        await yargs_e('Output already exists, to overwrite specify the --overwrite or -ov [alias] flag')
-    }
+    //if (argv.overwrite == false && fileExists(res.output)) {
+    //    await yargs_e('Output already exists, to overwrite specify the --overwrite or -ov [alias] flag')
+    //}
 
     return res;
 }

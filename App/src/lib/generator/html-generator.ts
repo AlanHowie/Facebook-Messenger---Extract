@@ -1,18 +1,18 @@
 import { createWriteStream, readFileSync, WriteStream } from "fs";
-import { IGenerator } from "./igenerator";
-import { DATA_SECTION_TYPE, DataSection, GLOBALS, MessageContext, STATIC, MESSAGE_OWNER, MESSAGE_TYPE, LOG_LEVEL } from "../types";
+import { GENERATOR_CONTEXT, IGenerator } from "./igenerator";
+import { DATA_SECTION_TYPE, DataSection, MessageContext, STATIC, MESSAGE_OWNER, MESSAGE_TYPE } from "../types";
 import handlebars from 'handlebars';
 import * as dateString from '../view-helpers/date-strings';
 import * as uc from '../view-helpers/uts';
 import * as ifCond from '../view-helpers/ifCond';
 import path from "path";
-import { b64ImageSave, copyAssets, ensureDirectory } from "../assets";
+import { copyAssets, processImageDataSection, processVideoDataSection } from "../assets";
 import assert from "assert";
+import { GLOBALS, LogDebug, LogInfo } from "../global";
 
 var minify = require('html-minifier').minify;
 
 const ASSETS_DIR_NAME = 'fbmassets';
-const EXTRACTED_DIR_NAME = 'extracted-images';
 const END_OF_LINE = "\r\n"
 
 const re_encode_search = /[&<>'"]/g;
@@ -93,31 +93,37 @@ type TplMessage = TplTags & {
 
 export class HTMLGenerator implements IGenerator {
 
-    private _log: LOG_LEVEL;
     private _stream: WriteStream;
-    private _base_path: string;
+
     private _title: string;
     private _conversation_name: string;
     private _current_date: string;
     private _id: number;
     private _assets_dir: string;
     private _asset_full_dir: string;
-    private _images_full_dir: string;
+    private _dest_folder: string;
+    private _media_folder: string;
+    private _use_links: boolean;
+    private _overwrite: boolean;
+
     private _on_complete: () => void;
 
     constructor(options: {
-        log: LOG_LEVEL,
         filename: string,
-        sourcepath: string,
+        dest_folder: string,
+        media_folder: string,
+        use_links: boolean,
+        overwrite: boolean,
         title: string,
         conversation_name: string,
         on_complete: () => void
     }) { //(sFileName: string, sBasePath: string, verbose: boolean) {
-        this._log = options.log;
         this._asset_full_dir = path.join(path.parse(options.filename).dir, ASSETS_DIR_NAME);
-        this._images_full_dir = path.join(path.parse(options.filename).dir, EXTRACTED_DIR_NAME);
+        this._dest_folder = options.dest_folder;
+        this._media_folder = options.media_folder;
         this._stream = createWriteStream(options.filename, { flags: 'w' });
-        this._base_path = options.sourcepath;
+        this._use_links = options.use_links;
+        this._overwrite = options.overwrite;
         this._title = options.title;
         this._conversation_name = options.conversation_name;
         this._on_complete = options.on_complete;
@@ -137,7 +143,20 @@ export class HTMLGenerator implements IGenerator {
         }))
 
     }
-    WriteMessage(message: MessageContext, messagePrev: MessageContext) {
+    WriteMessage(message: MessageContext, messagePrev: MessageContext, context: GENERATOR_CONTEXT) {
+
+        if (message.type == MESSAGE_TYPE.MERGED) {
+            this._stream.write(`<div class="msg source-merge">Source Merge</div>`);
+            this._stream.write(END_OF_LINE);;
+            return;
+        }
+
+        if (message.type == MESSAGE_TYPE.MERGED_LOST) {
+            this._stream.write(`<div class="msg source-merge-lost">Source Merge Lost Data</div>`);
+            this._stream.write(END_OF_LINE);;
+            return;
+        }
+
         var data: TplMessage = {};
 
         var markup: markup_result_t | undefined;
@@ -164,17 +183,13 @@ export class HTMLGenerator implements IGenerator {
         }
 
         if (message.aMessage) {
-            markup = this.generateMessageMarkup(data, message.aMessage, message.index);
+            markup = this.generateMessageMarkup(data, message.aMessage, message.index, context);
             if (markup.content.length == 0) {
-                if (this._log >= LOG_LEVEL.DEBUG) {
-                    console.debug(`Post has no content: ${message.index}`);
-                }
+                LogDebug(`Post has no content: ${message.index}`);
             }
             if (message.aMessageReply)
-                markup_reply = this.generateMessageMarkup(data, message.aMessageReply, message.index);
+                markup_reply = this.generateMessageMarkup(data, message.aMessageReply, message.index, context);
         }
-
-
 
         if (markup) {
             data.content = markup.content;
@@ -285,15 +300,14 @@ export class HTMLGenerator implements IGenerator {
         this._stream.write(footer);
         this._stream.close();
 
-        if (this._log >= LOG_LEVEL.BASIC) {
-            console.info('Copying Assets to: ' + this._asset_full_dir);
-        }
+        LogInfo('Copying Assets to: ' + this._asset_full_dir);
 
         copyAssets(this._asset_full_dir, (errors: string | undefined) => {
-            if (errors)
+            if (errors) {
                 console.error(errors)
-            else if (this._log >= LOG_LEVEL.BASIC) {
-                console.info('Copying Assets Complete');
+            }
+            else {
+                LogInfo('Copying Assets Complete');
             }
             if (self._on_complete)
                 self._on_complete();
@@ -302,7 +316,7 @@ export class HTMLGenerator implements IGenerator {
 
 
 
-    private generateMessageMarkup(message: TplMessage, dataSectinos: Array<DataSection>, index: number): markup_result_t {
+    private generateMessageMarkup(message: TplMessage, dataSectinos: Array<DataSection>, index: number, context: GENERATOR_CONTEXT): markup_result_t {
 
         var aMarkup: Array<string> = [];
         var result: markup_result_t = {
@@ -314,10 +328,43 @@ export class HTMLGenerator implements IGenerator {
                 aMarkup.push(`<span>${encode(data.sData)}</span>`);
             }
             else if (data.eType == DATA_SECTION_TYPE.EMOJI) {
-                var imageFile = './' + (this._base_path + data.sData).replace('\\', '/');
-                aMarkup.push(`<img class="emoji" src="${imageFile}" />`);
+                const imageLocation = processImageDataSection({
+                    dataSection: data,
+                    source_dir: context.source_dir,
+                    media_folder: this._media_folder,
+                    dest_dir: this._dest_folder,
+                    group_id: index,
+                    sub_index: dataIndex,
+                    use_links: this._use_links,
+                    overwrite: this._overwrite
+                });
+
+                aMarkup.push(`<img class="emoji" src="${imageLocation.path}" />`);
             }
             else if (data.eType == DATA_SECTION_TYPE.IMAGE) {
+
+                const imageLocation = processImageDataSection({
+                    dataSection: data,
+                    source_dir: context.source_dir,
+                    media_folder: this._media_folder,
+                    dest_dir: this._dest_folder,
+                    group_id: index,
+                    sub_index: dataIndex,
+                    use_links: this._use_links,
+                    overwrite: this._overwrite
+                });
+                
+                if (imageLocation.path.length) {
+                    if (imageLocation.is_base64) {
+                        aMarkup.push(`<a class="pic base64" href="#"><img class='base64' src="${imageLocation.path}" /></a>`);
+                    } else {
+                        aMarkup.push(`<a class="pic" href="#"><img src="${imageLocation.path}" /></a>`);
+                    }
+                    
+                    message.tag_image = true;
+                }
+
+                /*
 
                 // check if image is encoded as base64 raw image
                 if (data.sData[0] == 'd' && data.sData.startsWith('data:')) {
@@ -325,9 +372,9 @@ export class HTMLGenerator implements IGenerator {
 
                     // generate a unique name and export this to a file
                     var imageName = `b64_${index}_${dataIndex}`;
-                    if (!ensureDirectory(this._images_full_dir)) {
+                    if (!ensureDirectory(this._media_dir)) {
                         console.error([
-                            `Failed to create: ${this._images_full_dir}.`,
+                            `Failed to create: ${this._media_dir}.`,
                             `Error: Directory Unwritable`
                         ].join("\n"))
                         process.exit(1)
@@ -336,7 +383,7 @@ export class HTMLGenerator implements IGenerator {
                     if (GLOBALS.IS_DEBUG) {
                         aMarkup.push(`<a class="pic base64" href="#"><img class='base64' src="${data.sData}" /></a>`);
                     } else {
-                        var imageFile = EXTRACTED_DIR_NAME + '/' + b64ImageSave(this._images_full_dir, imageName, data.sData, this._log >= LOG_LEVEL.DEBUG);
+                        var imageFile = EXTRACTED_DIR_NAME + '/' + b64ImageSave(this._media_dir, imageName, data.sData, this._log >= LOG_LEVEL.DEBUG);
                         aMarkup.push(`<a class="pic" href="#"><img src="${imageFile}" /></a>`);
                     }
 
@@ -354,6 +401,7 @@ export class HTMLGenerator implements IGenerator {
                         aMarkup.push(`<a class="pic" href="#"><img src="${imageFile}" /></a>`);
                     }
                 }
+                    */
             }
             else if (data.eType == DATA_SECTION_TYPE.AUDIO_SAMPLE) {
                 message.tag_audio = true;
@@ -371,20 +419,43 @@ export class HTMLGenerator implements IGenerator {
                 aMarkup.push(`<div class="video-call">${data.sData}</div>`);
             }
             else if (data.eType == DATA_SECTION_TYPE.VIDEO) {
-                
-                if (data.sData.length && !data.sData.startsWith('blob:')) {
-                    var extDot = data.sData.lastIndexOf('.');
-                    if (extDot < 0) {
-                        aMarkup.push(`<div class="video">Video Unavailable</div>`);
-                    } else {
-                        var type = data.sData.substring(extDot + 1).toLowerCase();
-                        //aMarkup.push(`<div class="video"><video controls playsinline src="${data.sData}" /></div>`);
-                        aMarkup.push(`<div class="video"><video controls><source type="video/${type}" src="${data.sData}" />Your browser does not support HTML video.</video></div>`);
-                        message.tag_video = true;
-                    }
-                } else {
+
+                const videoLocation = processVideoDataSection({
+                    dataSection: data,
+                    source_dir: context.source_dir,
+                    media_folder: this._media_folder,
+                    dest_dir: this._dest_folder,
+                    use_links: this._use_links,
+                    overwrite: this._overwrite
+                });
+
+                if (videoLocation.external) {
+                    message.tag_link = true;
+                    aMarkup.push(`<a href='${data.sData}' rel="noreferrer noopener nofollow" target="_blank">${encode(data.sAlt ? data.sAlt : data.sData)}</a>`);
+                }
+                else if (videoLocation.unavailable) {
                     aMarkup.push(`<div class="video">Video Unavailable</div>`);
                 }
+                else {
+                    //aMarkup.push(`<div class="video"><video controls playsinline src="${data.sData}" /></div>`);
+                    aMarkup.push(`<div class="video"><video controls><source type="video/${videoLocation.type}" src="${videoLocation.path}" />Your browser does not support HTML video.</video></div>`);
+                    message.tag_video = true;
+                }
+                /*
+                                if (data.sData.length && !data.sData.startsWith('blob:')) {
+                                    var extDot = data.sData.lastIndexOf('.');
+                                    if (extDot < 0) {
+                                        aMarkup.push(`<div class="video">Video Unavailable</div>`);
+                                    } else {
+                                        var type = data.sData.substring(extDot + 1).toLowerCase();
+                                        //aMarkup.push(`<div class="video"><video controls playsinline src="${data.sData}" /></div>`);
+                                        aMarkup.push(`<div class="video"><video controls><source type="video/${type}" src="${data.sData}" />Your browser does not support HTML video.</video></div>`);
+                                        message.tag_video = true;
+                                    }
+                                } else {
+                                    aMarkup.push(`<div class="video">Video Unavailable</div>`);
+                                }
+                                    */
                 /*          
                 Unsuported!!!      
             var extDot = data.sData.lastIndexOf('.');
@@ -417,7 +488,8 @@ export class HTMLGenerator implements IGenerator {
             }
             else if (data.eType == DATA_SECTION_TYPE.SVG) {
                 aMarkup.push(`<div class="svg">${data.sData}</div>`);
-            } else {
+            }
+            else {
 
                 assert(0);
             }

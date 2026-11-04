@@ -17,8 +17,7 @@
         "stripInternal": true,
         "pretty": false,
         "strictNullChecks": true,
-        "downlevelIteration": true,
-
+        
         "module": "NodeNext",       
         "target": "ES2018", 
         "moduleResolution": "NodeNext",

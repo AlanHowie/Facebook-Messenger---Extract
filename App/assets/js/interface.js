@@ -1,3 +1,4 @@
+
 $(document).ready(function () {
   var $app = $("#app");
   var $msgs = $app.find(".msg");
@@ -201,11 +202,25 @@ $(document).ready(function () {
     return `${years}y ${months}mo ${days}d ${hours}h ${minutes}m`;
   }
 
+  function parseUKDateTime(str) {
+    const [datePart, timePart] = str.split(", ");
+
+    if (timePart === undefined)
+      return undefined;
+
+    const [day, month, year] = datePart.split("/").map(Number);
+    const [hour, minute] = timePart.split(":").map(Number);
+
+    // Construct as UK time (Europe/London)
+    return (new Date(Date.UTC(year, month - 1, day, hour, minute)));
+  }
+
+
   $msgs.filter(".date-change").each(function () {
     var dateStr = this.textContent;
     if (dateStr) {
-      var date = new Date(dateStr);
-      if (date) {
+      var date = parseUKDateTime(dateStr);
+      if (date !== undefined) {
         var elapsed = timeElapsed(date);
         $(this).append(
           `<span class="elapsed">, ${elapsed}</span>`

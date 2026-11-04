@@ -3,103 +3,169 @@
     // Hover to view descriptions of existing attributes.
     // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
     "version": "0.2.0",
-    "configurations": [    
-
-    {
-        "name": "Run",
-        "env": {
-            "DEBUG_COLORS": "0"
+    "configurations": [
+        {
+            "name": "Run - Html",
+            "env": {
+                "DEBUG_COLORS": "0"
+            },
+            "trace": false,
+            "smartStep": true,
+            "type": "node",
+            "request": "launch",
+            "skipFiles": [
+                "<node_internals>/**",
+                //"${workspaceFolder}/node_modules/**/*.js",
+                //"${workspaceFolder}/node_modules/**/*.ts",
+                "${workspaceFolder}/node_modules/tslib/tslib.js"
+            ],
+            "cwd": "${workspaceFolder}",
+            "program": "${workspaceFolder}/src/index.ts",
+            //"preLaunchTask": "Build App (WebDev)",
+            "preLaunchTask": "tsc: build - tsconfig.json",
+            "envFile": "${workspaceFolder}/.developer.env",
+            "args": [
+                //"--offset", "500",
+                //"--count", "100",
+                "-g:html",
+                "-v",
+                "--log:2",
+                "--overwrite",
+                "--output",
+                "../Data/Generated/Test/Extracted.html",                                
+                "../Data/People/Kyle (23-08-2023)/Messenger _ Facebook.htm",
+                //"../Data/People/Kyle Shaw/Messenger Facebook.htm",
+                //"../Data/People/Kyle (03-11-2024)/Messenger _ Facebook.htm",                
+                //../Data/People/Kyle (01-03-2025)/Messenger _ Facebook.htm"                
+            ],
+            "args_1": [
+                //"--offset", "2",
+                //"--count", "100",
+                "-g",
+                "html",
+                "-v",
+                "-l",
+                "2",
+                "--ov",
+                "--out",
+                "../Data/People/Kyle Shaw/Extracted.html",
+                "../Data/People/Kyle Shaw/Messenger Facebook.htm",
+                "../Data/People/Kyle (01-03-2025)/Messenger _ Facebook.htm",
+                "../Data/People/Kyle (03-11-2024)/Messenger _ Facebook.htm",
+            ],
+            "args_2": [
+                "-v",
+                "-g",
+                "html",
+                "--debug",
+                "--live",
+                "--overwrite",
+                //"--offset", "22",
+                //"--count", "100",
+                "--out",
+                "../Data/People/Kyle Shaw/Extracted.html",
+                "../Data/People/Kyle Shaw/Messenger Facebook.htm",
+                //"../Data/Xander Shaw/Messenger _ Facebook.htm",
+                //"../Data/Xander Shaw/Extracted.html"
+                //"D:\\NodeJS\\Facebook Messenger - Extract\\Data\\Xander Shaw\\Messenger _ Facebook.htm",
+                //"D:\\NodeJS\\Facebook Messenger - Extract\\Data\\Xander Shaw\\Extracted.html",
+                //"../Data/David Shaw/Messenger _ Facebook.htm",
+                //"../Data/David Shaw/Extracted.html"
+            ],
+            "outFiles": [
+                //"${workspaceFolder}/**/*.js"
+                "${workspaceFolder}/build/*.js",
+                "${workspaceFolder}/build/**/*.js"
+            ],
+            //"console": "integratedTerminal",
+            //"console": "internalConsole",
+            /*"internalConsoleOptions": "openOnSessionStart",*/
+            //"redirectOutput": true,
+            "presentation": {
+                //"clear": true
+            },
+            "internalConsoleOptions": "openOnSessionStart"
         },
-        "trace": false,
-        "smartStep": true, 
-        "type": "node",
-        "request": "launch",            
-        "skipFiles": [
-            "<node_internals>/**",
-            //"${workspaceFolder}/node_modules/**/*.js",
-            //"${workspaceFolder}/node_modules/**/*.ts",
-            "${workspaceFolder}/node_modules/tslib/tslib.js"
-        ],
-        "cwd": "${workspaceFolder}",
-        "program": "${workspaceFolder}/src/index.ts",
-        //"preLaunchTask": "Build App (WebDev)",
-        "preLaunchTask": "tsc: build - tsconfig.json",
-        "envFile": "${workspaceFolder}/.developer.env",
-        "args": [
-            "--offset", "2",
-            "--count", "100",
-            "-g", 
-            "html", "-v", 
-            "-l", "2", 
-            "--ov",
-            "../Data/People/Kyle Shaw/Messenger Facebook.htm",
-            "../Data/People/Kyle Shaw/Extracted.html"
-        ],
-        "args_2": [
-            "-v",
-            "-g", "html",
-            "--debug",
-            "--live",
-            "--overwrite",
-            //"--offset", "22",
-            //"--count", "100",
-            "../Data/People/Kyle Shaw/Messenger Facebook.htm",
-            "../Data/People/Kyle Shaw/Extracted.html"
-            //"../Data/Xander Shaw/Messenger _ Facebook.htm",
-            //"../Data/Xander Shaw/Extracted.html"
-            //"D:\\NodeJS\\Facebook Messenger - Extract\\Data\\Xander Shaw\\Messenger _ Facebook.htm",
-            //"D:\\NodeJS\\Facebook Messenger - Extract\\Data\\Xander Shaw\\Extracted.html",
-            //"../Data/David Shaw/Messenger _ Facebook.htm",
-            //"../Data/David Shaw/Extracted.html"
-        ],
-        "outFiles": [
-            //"${workspaceFolder}/**/*.js"
-            "${workspaceFolder}/build/*.js",
-            "${workspaceFolder}/build/**/*.js"
-        ],
-        //"console": "integratedTerminal",
-        //"console": "internalConsole",
-        /*"internalConsoleOptions": "openOnSessionStart",*/
-        //"redirectOutput": true,
-        "presentation": {
-            //"clear": true
+        {
+            "name": "Run - Json",
+            "env": {
+                "DEBUG_COLORS": "0"
+            },
+            "trace": false,
+            "smartStep": true,
+            "type": "node",
+            "request": "launch",
+            "skipFiles": [
+                "<node_internals>/**",
+                //"${workspaceFolder}/node_modules/**/*.js",
+                //"${workspaceFolder}/node_modules/**/*.ts",
+                "${workspaceFolder}/node_modules/tslib/tslib.js"
+            ],
+            "cwd": "${workspaceFolder}",
+            "program": "${workspaceFolder}/src/index.ts",
+            //"preLaunchTask": "Build App (WebDev)",
+            "preLaunchTask": "tsc: build - tsconfig.json",
+            "envFile": "${workspaceFolder}/.developer.env",
+            "args": [
+                "-g:json",
+                "-v",
+                "--log:2",
+                "--debug",
+                //"--overwrite",
+                "--output",
+                "../Data/Generated/Test/chat.json",                
+                "../Data/People/Kyle Shaw/Messenger Facebook.htm",
+                //"../Data/People/Kyle (03-11-2024)/Messenger _ Facebook.htm",                
+                "../Data/People/Kyle (01-03-2025)/Messenger _ Facebook.htm"      
+            ],
+            "outFiles": [
+                "${workspaceFolder}/build/*.js",
+                "${workspaceFolder}/build/**/*.js"
+            ],
+            "presentation": {},
+            "internalConsoleOptions": "openOnSessionStart"
         },
-        "internalConsoleOptions": "openOnSessionStart"
-    }, {
-        "name": "Run - Json",
-        "env": {
-            "DEBUG_COLORS": "0"
-        },
-        "trace": false,
-        "smartStep": true, 
-        "type": "node",
-        "request": "launch",            
-        "skipFiles": [
-            "<node_internals>/**",
-            //"${workspaceFolder}/node_modules/**/*.js",
-            //"${workspaceFolder}/node_modules/**/*.ts",
-            "${workspaceFolder}/node_modules/tslib/tslib.js"
-        ],
-        "cwd": "${workspaceFolder}",
-        "program": "${workspaceFolder}/src/index.ts",
-        //"preLaunchTask": "Build App (WebDev)",
-        "preLaunchTask": "tsc: build - tsconfig.json",
-        "envFile": "${workspaceFolder}/.developer.env",
-        "args": [
-            "-g", "json", 
-            "-v", 
-            "-l", "2", 
-            "--ov",
-            "../Data/People/Kyle Shaw/Messenger Facebook.htm",
-            "../Data/People/Kyle Shaw/meta.json"
-        ],
-        "outFiles": [
-            "${workspaceFolder}/build/*.js",
-            "${workspaceFolder}/build/**/*.js"
-        ],
-        "presentation": {
-        },
-        "internalConsoleOptions": "openOnSessionStart"
-    } 
+        {
+            "name": "Run - Vite - Json",
+            "env": {
+                "DEBUG_COLORS": "0"
+            },
+            "trace": false,
+            "smartStep": true,
+            "type": "node",
+            "request": "launch",
+            "skipFiles": [
+                "<node_internals>/**",
+                //"${workspaceFolder}/node_modules/**/*.js",
+                //"${workspaceFolder}/node_modules/**/*.ts",
+                "${workspaceFolder}/node_modules/tslib/tslib.js"
+            ],
+            "cwd": "${workspaceFolder}",
+            "program": "${workspaceFolder}/src/index.ts",
+            //"preLaunchTask": "Build App (WebDev)",
+            "preLaunchTask": "tsc: build - tsconfig.json",
+            "envFile": "${workspaceFolder}/.developer.env",
+            "args": [
+                "-g:json",
+                "-v",
+                "--log:2",
+                "--debug",
+                //"--offset", "0",
+                //"--count", "20",
+                //"--overwrite",
+                "--output",
+                "../../Facebook Messenger - Vite/public/data/chat.json",                
+                //"../Data/People/Jordan Wedlock/Messenger Facebook.htm",
+                "../Data/People/Kyle Shaw/Messenger Facebook.htm",
+                "../Data/People/Kyle (03-11-2024)/Messenger _ Facebook.htm",                
+                "../Data/People/Kyle (01-03-2025)/Messenger _ Facebook.htm"      
+            ],
+            "outFiles": [
+                "${workspaceFolder}/build/*.js",
+                "${workspaceFolder}/build/**/*.js"
+            ],
+            "presentation": {},
+            "internalConsoleOptions": "openOnSessionStart"
+        }
     ]
 }

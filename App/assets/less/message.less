@@ -4,7 +4,7 @@
   // Face book SVG Hack, it uses this property for the color
   --chat-composer-button-color: rgb(255, 26, 102);
 }
-
+  
 .msg {
   margin: @msg-margin;
 
@@ -225,6 +225,29 @@
       font-style: italic;
     }
   }
+  
+  &.source-merge {
+    background-color: @source-merge-background-color;
+    color: @source-merge-color;
+    border: @source-merge-border;
+    font-weight: bold;
+    text-align: center;
+    padding: @source-merge-padding;
+    justify-content: center;
+    display: inline-block;
+  } 
+
+  .source-merge-lost {
+    background-color: @source-merge-lost-background-color;
+    color: @source-merge-lost-color;
+    border: @source-merge-lost-border;
+    font-weight: bold;
+    text-align: center;
+    padding: @source-merge-lost-padding;
+    justify-content: center;
+    display: inline-block;
+  }
+
 
   &.you {
     .meta {
