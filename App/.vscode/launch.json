@@ -25,8 +25,8 @@
             "preLaunchTask": "tsc: build - tsconfig.json",
             "envFile": "${workspaceFolder}/.developer.env",
             "args": [
-                //"--offset", "500",
-                //"--count", "100",
+                "--offset", "13",
+                "--count", "3",
                 "-g:html",
                 "-v",
                 "--log:2",

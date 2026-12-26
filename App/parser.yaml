@@ -4,20 +4,30 @@ CONVERSATION_OWNER_IMG: 'div[aria-label*="Account controls"] div[aria-label*="Yo
 CONVERSATION_BASE: 'div[aria-label*="Messages in"]'
 #CONVERSATION_BASE_MESSAGE_MATCH: 'div[role="grid"] > div > div , div[role="presentation"]'
 CONVERSATION_BASE_MESSAGE_MATCH: [
-                                  'div[data-scope="messages_table"]',
-                                  'div[role="grid"] > div > div:has( > div[role="row"][style])',
-                                  'div[role="grid"] > div > div[role="none"] > div > div:not([class]) > div > div > div > div:not([class])',
-                                  'div[role="grid"] > div > div[role="grid"] > div > div:not([class])'
+                                    'div[role="row"][style]:has(div)'
+                                  #'div[data-scope="messages_table"]',
+                                  #'div[role="grid"] > div > div:has( > div[role="row"][style])',
+                                  #'div[role="grid"] > div > div[role="none"] > div > div:not([class]) > div > div > div > div:not([class])',
+                                  #'div[role="grid"] > div > div[role="grid"] > div > div:not([class])'
                                   ]
 
 # Contains the message Name[0], Unknown[1], Content|Image[2]
 MESSAGE_BASE: [
-                'div[role="row"][style] > div:first-child'
+                #'div[role="row"][style] > div:first-child'
+                #'div:has(div) > div:first-child'
+                'div:has(div)'
               ]
 MESSSAGE: 
     DATE_TIME: 'div > div * h3'
     CHAT: 
-        NAME: ['h5 > span', 'div > div * h4 > span', 'div > div > span']
+        NAME: [
+            #'h5 > span', 
+            
+            #'* > div[role="presentation"] > div > div > span',
+            #'div > div > span'            
+            'div[data-scope="messages_table"] > span', # Selector for You
+            'div > div * h4 > span' # Selector for Sender
+            ]
         CONTENT_BASE: 'div > div[data-scope="messages_table"]'
         CONTENT: 
             TEXT: 'video,img:not([width])[alt="Open photo"],img:not([width])[alt="Original image"], div[dir="auto"]'
